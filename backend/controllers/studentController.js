@@ -1,4 +1,5 @@
-import Student from '../models/Student.js';
+import Student, { buildAvatarUrl } from '../models/Student.js';
+
 
 export const getStudents = async (req, res) => {
   try {
@@ -58,11 +59,14 @@ export const createStudent = async (req, res) => {
 
 export const updateStudent = async (req, res) => {
   try {
+    const existing = await Student.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Student not found' });
+
     let updates = { ...req.body };
 
-    // If a student is editing their own profile, restrict official academic fields
+    // Students can update only personal/contact fields on their own profile
     if (req.role === 'student') {
-      const allowedSelfFields = ['name', 'email'];
+      const allowedSelfFields = ['name', 'email', 'phone', 'bloodGroup'];
       updates = Object.keys(updates)
         .filter((key) => allowedSelfFields.includes(key))
         .reduce((obj, key) => {
@@ -71,11 +75,17 @@ export const updateStudent = async (req, res) => {
         }, {});
     }
 
+    // Regenerate DiceBear avatar if name or gender changed (and no custom URL was uploaded)
+    const nextName = updates.name ?? existing.name;
+    const nextGender = updates.gender ?? existing.gender;
+    if (updates.name || updates.gender) {
+      updates.avatar = buildAvatarUrl(nextName, nextGender);
+    }
+
     const updated = await Student.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });
-    if (!updated) return res.status(404).json({ message: 'Student not found' });
     res.json(updated);
   } catch (error) {
     res.status(400).json({ message: error.message });
