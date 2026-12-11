@@ -1,18 +1,29 @@
 import axios from 'axios';
 
-const API = axios.create({
+const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
 });
 
-API.interceptors.request.use((config) => {
-  const userInfo = localStorage.getItem('si_gemini_user');
-  if (userInfo) {
-    const { token } = JSON.parse(userInfo);
+api.interceptors.request.use(
+  (config) => {
+    const rawUser = localStorage.getItem('user');
+    let token = localStorage.getItem('token');
+
+    if (!token && rawUser) {
+      try {
+        token = JSON.parse(rawUser)?.token;
+      } catch {
+        token = null;
+      }
+    }
+
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-  }
-  return config;
-});
 
-export default API;
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+export default api;

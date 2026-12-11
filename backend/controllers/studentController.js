@@ -58,7 +58,20 @@ export const createStudent = async (req, res) => {
 
 export const updateStudent = async (req, res) => {
   try {
-    const updated = await Student.findByIdAndUpdate(req.params.id, req.body, {
+    let updates = { ...req.body };
+
+    // If a student is editing their own profile, restrict official academic fields
+    if (req.role === 'student') {
+      const allowedSelfFields = ['name', 'email'];
+      updates = Object.keys(updates)
+        .filter((key) => allowedSelfFields.includes(key))
+        .reduce((obj, key) => {
+          obj[key] = updates[key];
+          return obj;
+        }, {});
+    }
+
+    const updated = await Student.findByIdAndUpdate(req.params.id, updates, {
       new: true,
       runValidators: true,
     });

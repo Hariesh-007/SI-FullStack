@@ -1,18 +1,21 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Save, UserPlus } from 'lucide-react';
+import { X, Save, UserPlus, ShieldAlert } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const DEPARTMENTS = ['CSE', 'ECE', 'EEE', 'MECH', 'CIVIL', 'IT', 'AI & DS'];
 const DESIGNATIONS = ['Professor', 'Associate Professor', 'Assistant Professor', 'HOD'];
 
 export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initialData }) {
-  const isStudent = activeTab === 'students';
+  const { user } = useAuth();
+  const isStudentTab = activeTab === 'students';
+  const isStudentSelfEdit = user?.role === 'student' && isStudentTab && initialData;
   const [formData, setFormData] = useState({});
 
   useEffect(() => {
     if (initialData) {
       setFormData(initialData);
-    } else if (isStudent) {
+    } else if (isStudentTab) {
       setFormData({
         name: '',
         rollNo: '',
@@ -34,7 +37,7 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
         specialization: '',
       });
     }
-  }, [initialData, isStudent, isOpen]);
+  }, [initialData, isStudentTab, isOpen]);
 
   const handleChange = (e) => {
     const { name, value, type } = e.target;
@@ -73,7 +76,9 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
                   <UserPlus className="h-5 w-5" />
                 </div>
                 <h2 className="text-lg font-bold text-white">
-                  {initialData ? 'Edit' : 'Add New'} {isStudent ? 'Student' : 'Faculty'} Record
+                  {isStudentSelfEdit
+                    ? 'Edit My Student Profile'
+                    : `${initialData ? 'Edit' : 'Add New'} ${isStudentTab ? 'Student' : 'Faculty'} Record`}
                 </h2>
               </div>
               <button
@@ -84,6 +89,13 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
               </button>
             </div>
 
+            {isStudentSelfEdit && (
+              <div className="mt-4 flex items-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/25 px-3.5 py-2.5 text-xs text-amber-200">
+                <ShieldAlert className="h-4 w-4 text-amber-400 shrink-0" />
+                <span>You can update your Name and Email. Official academic metrics are locked to Faculty.</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -93,22 +105,21 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
                     name="name"
                     value={formData.name || ''}
                     onChange={handleChange}
-                    placeholder="e.g., Kiran Kumar"
                     className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1">
-                    {isStudent ? 'Roll Number' : 'Employee ID'}
+                    {isStudentTab ? 'Roll Number' : 'Employee ID'}
                   </label>
                   <input
                     required
-                    name={isStudent ? 'rollNo' : 'empId'}
-                    value={(isStudent ? formData.rollNo : formData.empId) || ''}
+                    disabled={isStudentSelfEdit}
+                    name={isStudentTab ? 'rollNo' : 'empId'}
+                    value={(isStudentTab ? formData.rollNo : formData.empId) || ''}
                     onChange={handleChange}
-                    placeholder={isStudent ? '23CSE105' : 'FAC210'}
-                    className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white uppercase focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white uppercase focus:border-indigo-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -122,7 +133,6 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
                     name="email"
                     value={formData.email || ''}
                     onChange={handleChange}
-                    placeholder="name@sigemini.edu"
                     className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
                   />
                 </div>
@@ -130,10 +140,11 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
                 <div>
                   <label className="block text-xs font-medium text-slate-400 mb-1">Department</label>
                   <select
+                    disabled={isStudentSelfEdit}
                     name="department"
                     value={formData.department || 'CSE'}
                     onChange={handleChange}
-                    className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {DEPARTMENTS.map((dept) => (
                       <option key={dept} value={dept}>
@@ -144,25 +155,27 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
                 </div>
               </div>
 
-              {isStudent ? (
+              {isStudentTab ? (
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-slate-400 mb-1">Year (1-4)</label>
                     <input
                       required
+                      disabled={isStudentSelfEdit}
                       type="number"
                       min="1"
                       max="4"
                       name="year"
                       value={formData.year || 1}
                       onChange={handleChange}
-                      className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                      className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-400 mb-1">CGPA (0-10)</label>
                     <input
                       required
+                      disabled={isStudentSelfEdit}
                       type="number"
                       step="0.1"
                       min="0"
@@ -170,20 +183,21 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
                       name="cgpa"
                       value={formData.cgpa ?? 8.0}
                       onChange={handleChange}
-                      className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                      className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-400 mb-1">Attendance %</label>
                     <input
                       required
+                      disabled={isStudentSelfEdit}
                       type="number"
                       min="0"
                       max="100"
                       name="attendance"
                       value={formData.attendance ?? 85}
                       onChange={handleChange}
-                      className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                      className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                   </div>
                 </div>
@@ -238,7 +252,6 @@ export default function CrudModal({ isOpen, onClose, onSubmit, activeTab, initia
                       name="specialization"
                       value={formData.specialization || ''}
                       onChange={handleChange}
-                      placeholder="e.g., Generative AI & Neural Networks"
                       className="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white focus:border-indigo-500 focus:outline-none"
                     />
                   </div>

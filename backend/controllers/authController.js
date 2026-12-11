@@ -3,7 +3,9 @@ import Student from '../models/Student.js';
 import Faculty from '../models/Faculty.js';
 
 const generateToken = (id, role) => {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ id, role }, process.env.JWT_SECRET, {
+    expiresIn: '7d',
+  });
 };
 
 export const loginUser = async (req, res) => {
